@@ -1,0 +1,28 @@
+name: Deploy to VPS
+
+on:
+  push:
+    tags:
+      - 'v*'  # v1.0, v1.1 जस्ता tags push हुँदा trigger हुन्छ
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v3
+
+      - name: SSH to VPS & Deploy
+        uses: appleboy/ssh-action@v0.1.10
+        with:
+          host: ${{ secrets.VPS_HOST }}          # VPS IP
+          username: ${{ secrets.VPS_USER }}      # usually root
+          key: ${{ secrets.VPS_SSH_KEY }}        # private key
+          script: |
+            cd /root/springboot-docker           # VPS मा project folder
+            git fetch --all
+            git reset --hard origin/main         # latest code
+            docker-compose down                  # old containers रोक्न
+            docker-compose pull                  # latest image pull गर्न
+            docker-compose up -d --build         # rebuild & run new containers
